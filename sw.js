@@ -1,9 +1,17 @@
-const CACHE_NAME = 'notes-cache-v1';
+const CACHE_NAME = 'notes-cache-v2';
 const ASSETS = [
   '/',
   '/index.html',
   '/style.css',
-  '/app.js'
+  '/app.js',
+  '/manifest.json',
+  '/icons/favicon-16x16.png',
+  '/icons/favicon-32x32.png',
+  '/icons/favicon-48x48.png',
+  '/icons/favicon-64x64.png',
+  '/icons/favicon-128x128.png',
+  '/icons/favicon-256x256.png',
+  '/icons/favicon-512x512.png'
 ];
 
 // Событие установки (install) - кэшируем ресурсы
@@ -15,7 +23,6 @@ self.addEventListener('install', (event) => {
         console.log('Service Worker: кэш открыт, кэшируем ресурсы');
         return cache.addAll(ASSETS).catch(err => {
           console.error('Service Worker: ошибка кэширования:', err);
-          // Игнорируем ошибки - некоторые ресурсы могут не загрузиться
           return Promise.resolve();
         });
       })
@@ -52,13 +59,10 @@ self.addEventListener('fetch', (event) => {
     caches.match(event.request)
       .then((response) => {
         if (response) {
-          console.log('Service Worker: найдено в кэше:', event.request.url);
           return response;
         }
-        console.log('Service Worker: запрос в сеть:', event.request.url);
         return fetch(event.request).catch(err => {
           console.error('Service Worker: ошибка сети:', err);
-          // Если сеть недоступна, возвращаем пустой ответ
           return new Response('Offline', { status: 503 });
         });
       })
