@@ -1,0 +1,17 @@
+# Игнорируем системные файлы
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Игнорируем логи
+*.log
+npm-debug.log*
+
+# Игнорируем IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Игнорируем файлы тестов
+coverage/
