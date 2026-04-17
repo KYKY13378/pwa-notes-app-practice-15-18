@@ -7,7 +7,6 @@
   
   <!-- Иконка для вкладки браузера -->
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png">
   
   <!-- Web App Manifest -->
   <link rel="manifest" href="/manifest.json">
@@ -24,22 +23,31 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Шапка приложения -->
+  <header style="background: #4285f4; color: white; padding: 1rem; text-align: center; border-radius: 0 0 10px 10px; margin-bottom: 20px;">
+    <h1 style="margin: 0;">📝 Мои заметки</h1>
+    <nav class="tabs is-center" style="margin-top: 15px;">
+      <button id="home-btn" class="tab active col-6" style="background: rgba(255,255,255,0.2); border-radius: 5px;">Главная</button>
+      <button id="about-btn" class="tab col-6" style="background: transparent; border: 1px solid white; border-radius: 5px;">О приложении</button>
+    </nav>
+  </header>
+
+  <!-- Основной контейнер -->
   <div class="container">
-    <h1>📝 Мои заметки</h1>
-    <p class="text-center">Офлайн-приложение для заметок</p>
-
-    <form id="note-form" class="row">
-      <input class="col-9" type="text" id="note-input" placeholder="Введите заметку" required>
-      <button class="col-3 button primary" type="submit">Добавить</button>
-    </form>
-
-    <ul id="notes-list" class="notes-list"></ul>
-
-    <div id="offline-indicator" class="offline-indicator hidden">
-      ⚠️ Вы работаете офлайн
-    </div>
+    <main id="app-content">
+      <p class="is-center">Загрузка...</p>
+    </main>
   </div>
 
+  <!-- КНОПКИ УВЕДОМЛЕНИЙ - ДОЛЖНЫ БЫТЬ ЗДЕСЬ -->
+  <div style="text-align: center; margin-top: 2rem; padding: 2rem; border-top: 2px solid #eee;">
+    <h3>Push-уведомления</h3>
+    <button id="enable-push" class="button success" style="margin: 10px;">🔔 Включить уведомления</button>
+    <button id="disable-push" class="button error" style="margin: 10px; display:none;">🔕 Отключить уведомления</button>
+  </div>
+
+  <!-- Подключаем Socket.IO -->
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

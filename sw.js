@@ -1,4 +1,6 @@
 const CACHE_NAME = 'notes-cache-v2';
+const CONTENT_CACHE_NAME = 'dynamic-content-v1';
+
 const ASSETS = [
   '/',
   '/index.html',
@@ -14,57 +16,98 @@ const ASSETS = [
   '/icons/favicon-512x512.png'
 ];
 
-// Событие установки (install) - кэшируем ресурсы
 self.addEventListener('install', (event) => {
-  console.log('Service Worker: установка...');
+  console.log('SW: Установка...');
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => {
-        console.log('Service Worker: кэш открыт, кэшируем ресурсы');
-        return cache.addAll(ASSETS).catch(err => {
-          console.error('Service Worker: ошибка кэширования:', err);
-          return Promise.resolve();
-        });
-      })
-      .then(() => {
-        console.log('Service Worker: установка завершена');
-        return self.skipWaiting();
-      })
+      .then((cache) => cache.addAll(ASSETS))
+      .then(() => self.skipWaiting())
   );
 });
 
-// Событие активации (activate) - удаляем старые кэши
 self.addEventListener('activate', (event) => {
-  console.log('Service Worker: активация...');
+  console.log('SW: Активация...');
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => {
-            console.log('Service Worker: удаляем старый кэш:', key);
-            return caches.delete(key);
-          })
+          .filter((key) => key !== CACHE_NAME && key !== CONTENT_CACHE_NAME)
+          .map((key) => caches.delete(key))
       );
-    }).then(() => {
-      console.log('Service Worker: активация завершена');
-      return self.clients.claim();
-    })
+    }).then(() => self.clients.claim())
   );
 });
 
-// Событие fetch - перехватываем сетевые запросы
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (url.origin !== location.origin) return;
+
+  if (url.pathname.startsWith('/content/')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkRes) => {
+          const resClone = networkRes.clone();
+          caches.open(CONTENT_CACHE_NAME).then((cache) => cache.put(event.request, resClone));
+          return networkRes;
+        })
+        .catch(() => caches.match(event.request).then(cached => cached || caches.match('/content/home.html')))
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request)
-      .then((response) => {
-        if (response) {
-          return response;
-        }
-        return fetch(event.request).catch(err => {
-          console.error('Service Worker: ошибка сети:', err);
-          return new Response('Offline', { status: 503 });
-        });
-      })
+    caches.match(event.request).then((response) => response || fetch(event.request))
   );
+});
+
+// Обработка Push-уведомлений с КНОПКАМИ (Практика 17)
+self.addEventListener('push', (event) => {
+  let data = { title: 'Новое уведомление', body: '', reminderId: null };
+  if (event.data) {
+    data = event.data.json();
+  }
+
+  const options = {
+    body: data.body,
+    icon: '/icons/favicon-128x128.png',
+    badge: '/icons/favicon-48x48.png',
+    data: { reminderId: data.reminderId } // Передаем ID в data
+  };
+
+  // Если это напоминание, добавляем кнопку "Отложить"
+  if (data.reminderId) {
+    options.actions = [
+      { action: 'snooze', title: '⏰ Отложить на 5 мин' }
+    ];
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, options)
+  );
+});
+
+// Обработка клика по уведомлению или кнопке
+self.addEventListener('notificationclick', (event) => {
+  const notification = event.notification;
+  const action = event.action;
+
+  if (action === 'snooze') {
+    // Если нажали "Отложить"
+    const reminderId = notification.data.reminderId;
+    
+    event.waitUntil(
+      fetch(`http://localhost:3001/snooze?reminderId=${reminderId}`, { method: 'POST' })
+        .then(() => notification.close())
+        .catch(err => {
+          console.error('Snooze failed:', err);
+          notification.close();
+        })
+    );
+  } else {
+    // Обычный клик по уведомлению - открываем приложение
+    event.waitUntil(
+      clients.openWindow('/')
+    );
+    notification.close();
+  }
 });
